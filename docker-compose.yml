@@ -1,0 +1,16 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_PATH: /app/data/yt_shell.db
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

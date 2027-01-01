@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+/* 兩個模式只差一組顏色變數：learning 冷色、entertainment 暖色 */
+:root,
+:root[data-mode='learning'] {
+  --bg: var(--color-slate-100);
+  --surface: #fff;
+  --line: var(--color-slate-200);
+  --ink: var(--color-slate-900);
+  --muted: var(--color-slate-600);
+  --accent: var(--color-indigo-600);
+  --accent-soft: var(--color-indigo-50);
+}
+
+:root[data-mode='entertainment'] {
+  --bg: var(--color-stone-100);
+  --surface: #fff;
+  --line: var(--color-stone-200);
+  --ink: var(--color-stone-900);
+  --muted: var(--color-stone-600);
+  --accent: var(--color-orange-700);
+  --accent-soft: var(--color-amber-100);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.2s;
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:border-accent disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50;
+  }
+  .btn-on {
+    @apply border-accent bg-accent-soft text-accent;
+  }
+}
