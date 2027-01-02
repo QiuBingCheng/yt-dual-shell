@@ -64,6 +64,16 @@ docker compose up --build
    - 篩選列的「隱藏 Shorts」開啟時，一律不顯示（學習模式預設開、娛樂模式預設關）。
    - 關閉時，仍會依各頻道的「過濾 Shorts」設定（預設開）。要看某頻道的 Shorts，兩者都要關閉。
 
+## 測試
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python -m pytest
+```
+
+不連網、使用臨時資料庫，不會動到 `data/yt_shell.db`。涵蓋網址解析、RSS 同步與網頁備援、影片篩選、刪除連鎖和 Host 防護。前端目前沒有自動化測試。
+
 ## 資料
 
 SQLite 檔案在 `data/yt_shell.db`（首次啟動自動建立）。備份就是複製這個檔案。設定可參考 `backend/.env.example`。
