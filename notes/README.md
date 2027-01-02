@@ -9,3 +9,4 @@
 | [API 回應格式與資料表分離](api-schema-vs-model.md) | `schemas.py` 和 `models.py` 為什麼分開？ |
 | [Session：Identity Map、flush、commit](sqlalchemy-session.md) | `flush` 和 `commit` 差在哪？ |
 | [asyncio.Semaphore](asyncio-semaphore.md) | 怎麼限制並行數量？和 `Lock` 差在哪？ |
+| [Event Loop、FastAPI 與執行緒池](asyncio-event-loop.md) | `async def` 和 `def` 差在哪？背景任務怎麼運作？ |
