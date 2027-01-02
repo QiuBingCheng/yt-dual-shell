@@ -15,13 +15,15 @@ from sqlmodel import SQLModel
 
 from app.database import engine, init_db
 from app.main import app
-from app.services import rss_sync
+from app.schemas import SyncStatus
+from app.services import rss_sync, sync_job
 
 
 @pytest.fixture(autouse=True)
 def fresh_database():
     SQLModel.metadata.drop_all(engine)
     init_db()
+    sync_job._status = SyncStatus()
 
 
 @pytest.fixture

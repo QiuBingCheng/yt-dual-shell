@@ -42,7 +42,11 @@ export interface ChannelSyncResult {
   error: string | null
 }
 
-export interface SyncResponse {
+export interface SyncStatus {
+  running: boolean
+  total: number
+  done: number
+  current: string | null
   new_videos: number
   channels: ChannelSyncResult[]
 }

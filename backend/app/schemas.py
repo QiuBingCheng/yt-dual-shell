@@ -62,9 +62,13 @@ class ChannelSyncResult(BaseModel):
     error: str | None = None
 
 
-class SyncResponse(BaseModel):
-    new_videos: int
-    channels: list[ChannelSyncResult]
+class SyncStatus(BaseModel):
+    running: bool = False
+    total: int = 0
+    done: int = 0
+    current: str | None = None  # 正在處理的頻道名稱
+    new_videos: int = 0
+    channels: list[ChannelSyncResult] = []
 
 
 class ChannelCreateResponse(BaseModel):

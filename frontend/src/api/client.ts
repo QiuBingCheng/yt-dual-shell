@@ -3,7 +3,7 @@ import type {
   ChannelSyncResult,
   Mode,
   ResolvedChannel,
-  SyncResponse,
+  SyncStatus,
   Video,
   VideoPatch,
 } from '../types'
@@ -58,7 +58,8 @@ export const api = {
     request<Channel>(`/channels/${id}`, 'PATCH', patch),
   deleteChannel: (id: string) => request<void>(`/channels/${id}`, 'DELETE'),
 
-  sync: () => request<SyncResponse>('/sync', 'POST'),
+  startSync: () => request<SyncStatus>('/sync', 'POST'),
+  syncStatus: () => request<SyncStatus>('/sync'),
 }
 
 export const errorMessage = (error: unknown) =>

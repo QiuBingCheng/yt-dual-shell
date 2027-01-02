@@ -4,13 +4,30 @@ import ChannelManager from './components/ChannelManager'
 import ModeSwitch from './components/ModeSwitch'
 import VideoCard from './components/VideoCard'
 import VideoPlayerModal from './components/VideoPlayerModal'
-import { MODE_LABEL, type Channel, type Mode, type Video, type VideoPatch } from './types'
+import {
+  MODE_LABEL,
+  type Channel,
+  type Mode,
+  type SyncStatus,
+  type Video,
+  type VideoPatch,
+} from './types'
 
 const PAGE_SIZE = 60
 const MAX_LIMIT = 1000
 
 const initialMode = (): Mode =>
   localStorage.getItem('mode') === 'entertainment' ? 'entertainment' : 'learning'
+
+function summarize(status: SyncStatus) {
+  if (status.total === 0) return '還沒有可同步的頻道。'
+  let text = `同步完成，新增 ${status.new_videos} 支影片。`
+  const failed = status.channels.filter((c) => c.error)
+  if (failed.length)
+    text += ` ${failed.length} 個頻道失敗：${failed.map((c) => `${c.title}（${c.error}）`).join('、')}`
+  if (status.done < status.total) text += ` 同步中斷，只完成 ${status.done} / ${status.total} 個頻道。`
+  return text
+}
 
 export default function App() {
   const [mode, setMode] = useState<Mode>(initialMode)
@@ -25,7 +42,9 @@ export default function App() {
   const [playing, setPlaying] = useState<Video | null>(null)
   const [managing, setManaging] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [syncing, setSyncing] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [progress, setProgress] = useState<SyncStatus | null>(null)
+  const syncing = starting || progress?.running === true
   const [notice, setNotice] = useState<string | null>(null)
   const latestRequest = useRef(0)
 
@@ -71,21 +90,54 @@ export default function App() {
     setNotice(null)
   }
 
+  // 重新整理頁面時，接回仍在進行的同步
+  useEffect(() => {
+    api
+      .syncStatus()
+      .then((status) => status.running && setProgress(status))
+      .catch(() => {}) // 後端未啟動的錯誤由 load() 顯示
+  }, [])
+
+  // 同步進行中每秒查一次進度；每完成一個頻道就更新列表
+  useEffect(() => {
+    if (!progress?.running) return
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      try {
+        const next = await api.syncStatus()
+        if (cancelled) return
+        // total 變成 0 代表後端重啟過，進度已遺失
+        if (!next.running && next.total === 0) {
+          setProgress(null)
+          setNotice('後端已重新啟動，同步中斷。請再按一次同步。')
+          return
+        }
+        setProgress(next)
+        if (next.done !== progress.done) void reload()
+        if (!next.running) setNotice(summarize(next))
+      } catch (error) {
+        if (cancelled) return
+        setNotice(errorMessage(error))
+        setProgress({ ...progress }) // 稍後重試
+      }
+    }, 1000)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [progress, reload])
+
   async function sync() {
-    setSyncing(true)
+    setStarting(true)
     setNotice(null)
     try {
-      const result = await api.sync()
-      const failed = result.channels.filter((c) => c.error)
-      let text = `同步完成，新增 ${result.new_videos} 支影片。`
-      if (failed.length)
-        text += ` ${failed.length} 個頻道失敗：${failed.map((c) => `${c.title}（${c.error}）`).join('、')}`
-      setNotice(text)
-      await reload()
+      const status = await api.startSync()
+      setProgress(status)
+      if (!status.running) setNotice(summarize(status))
     } catch (error) {
       setNotice(errorMessage(error))
     } finally {
-      setSyncing(false)
+      setStarting(false)
     }
   }
 
@@ -122,7 +174,11 @@ export default function App() {
           <ModeSwitch mode={mode} onChange={changeMode} />
           <div className="ml-auto flex gap-2">
             <button type="button" onClick={sync} disabled={syncing} className="btn-primary">
-              {syncing ? '同步中…' : '同步最新影片'}
+              {!syncing
+                ? '同步最新影片'
+                : progress?.running
+                  ? `同步中 ${progress.done} / ${progress.total}`
+                  : '同步中…'}
             </button>
             <button type="button" onClick={() => setManaging(true)} className="btn">
               頻道管理
@@ -150,6 +206,21 @@ export default function App() {
             {MODE_LABEL[mode]}模式 · {modeChannels.length} 個頻道
           </span>
         </div>
+
+        {progress?.running && (
+          <div className="mt-3 rounded-lg border border-line bg-surface p-3 text-sm">
+            <p role="status">
+              已完成 {progress.done} / {progress.total} 個頻道
+              {progress.current && `，正在抓「${progress.current}」`}
+            </p>
+            <progress
+              value={progress.done}
+              max={progress.total}
+              aria-label="同步進度"
+              className="mt-2 h-2 w-full accent-accent"
+            />
+          </div>
+        )}
 
         {notice && (
           <div role="status" className="mt-3 flex items-start gap-3 rounded-lg bg-accent-soft p-3 text-sm">

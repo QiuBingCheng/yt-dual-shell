@@ -90,7 +90,8 @@ SQLite 檔案在 `data/yt_shell.db`（首次啟動自動建立）。備份就是
 | PATCH / DELETE | `/api/channels/{id}` | 改 `mode`、`filter_shorts`／刪除（連同影片） |
 | GET | `/api/videos` | `mode`、`watched`、`hide_shorts`、`saved_only`、`limit`、`offset` |
 | PATCH | `/api/videos/{id}` | `is_watched`、`is_saved` |
-| POST | `/api/sync` | 全部同步；可用 query 或 body 帶 `channel_id` |
+| POST | `/api/sync` | 在背景全部同步並立即回 202；可用 query 或 body 帶 `channel_id` |
+| GET | `/api/sync` | 同步進度：`running`、`done`、`total`、`current`、各頻道結果 |
 
 ## 已知限制
 
@@ -99,6 +100,6 @@ SQLite 檔案在 `data/yt_shell.db`（首次啟動自動建立）。備份就是
 - **Shorts 偵測只做一次**：偵測逾時或失敗時當作一般影片，之後不會重新判定。這個判定方式也非官方 API，YouTube 改版就可能失效。
 - **頻道解析靠網頁內容**：YouTube 改版可能讓解析失效。
 - **嵌入播放器**：`rel=0` 只能把片尾推薦限縮為同一頻道，無法完全移除；暫停與片尾畫面仍由 YouTube 控制。播放器以 sandbox 阻擋跳出到 YouTube 的連結。部分影片禁止嵌入，會無法播放。
-- **同步是逐一處理頻道**：頻道很多或 RSS 不穩時會花較久。
+- **同步是逐一處理頻道**：頻道很多或 RSS 不穩時會花較久。在背景執行並顯示進度；進度只存在記憶體，後端重啟就中斷。
 - **沒有登入機制**：僅供本機單人使用，請勿直接對外開放。
 - 依賴套件使用最低版本限制（前端有 `package-lock.json`，後端沒有鎖定檔）。
